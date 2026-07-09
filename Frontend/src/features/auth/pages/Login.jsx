@@ -1,12 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import '../pages/auth.form.scss'
 import { Link } from "react-router"
+import {useAuth} from '../hooks/useAuth.js'
+import { useNavigate } from "react-router"
 
 function Login() {
+ const {loading, handleLogin} = useAuth();
+  const [email, setemail] = useState("");
+  const [password , setpassword] =useState("");
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: add login API request here
+    try {
+      await handleLogin({ email, password });
+      navigate('/'); // Redirect to home page after successful login
+    } catch (err) {
+      console.error('Login failed', err);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main>
+        <h1>Loading...........</h1>
+      </main>
+    );
+
   }
 
   return (
@@ -21,6 +41,7 @@ function Login() {
               id="email"
               name="email"
               placeholder="Enter your email"
+              onChange={(e)=>{setemail(e.target.value)}}
             />
           </div>
           <div className="input-group">
@@ -30,6 +51,7 @@ function Login() {
               id="password"
               name="password"
               placeholder="Enter your password"
+              onChange={(e)=>{setpassword(e.target.value)}}
             />
           </div>
           <button type="submit" className="button primary-button">Login</button>
