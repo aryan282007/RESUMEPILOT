@@ -1,96 +1,106 @@
 const mongoose = require('mongoose');
 
 const techincalQuestionSchema = new mongoose.Schema({
-  Question : {
-    type : String,
-    required : [true, 'Technical Question required']
+  question: {
+    type: String,
+    required: [true, 'Technical question is required']
   },
-   Intention : {
-    type : String,
-    required : [true, 'Intention is required']
+  intention: {
+    type: String,
+    required: [true, 'Intention is required']
   },
-   Answer : {
-    type : String,
-    required : [true, 'Ansewer is required']
+  answer: {
+    type: String,
+    required: [true, 'Answer is required']
   }
-},{
-  _id : false
+}, {
+  _id: false
 });
 
-
-const behaviourQuestionSchema = new mongoose.Schema({
-  Question : {
-    type : String,
-    required : [true, 'behaviour Question required']
+const behavioralQuestionSchema = new mongoose.Schema({
+  question: {
+    type: String,
+    required: [true, 'Behavioral question is required']
   },
-   Intention : {
-    type : String,
-    required : [true, 'Intention is required']
+  intention: {
+    type: String,
+    required: [true, 'Intention is required']
   },
-   Answer : {
-    type : String,
-    required : [true, 'Ansewer is required']
+  answer: {
+    type: String,
+    required: [true, 'Answer is required']
   }
-},{
-  _id : false
+}, {
+  _id: false
 });
-
 
 const skillGapSchema = new mongoose.Schema({
-  Skill : {
-    type : String,
-    required : [true, "Skill is required"]
+  skill: {
+    type: String,
+    required: [true, 'Skill is required']
   },
-  Severity : {
-    type : String,
-    enum : ["low", "medium", "high"],
-    required : [true, "Severity is required"]
+  severity: {
+    type: String,
+    enum: ['low', 'medium', 'high'],
+    required: [true, 'Severity is required']
   }
-},{
-  _id : false
+}, {
+  _id: false
 });
 
-const prepationPlanSchema = new mongoose.Schema({
-Day : {
-    type : String,
-    required : [true, "Skill is required"]
+const preparationPlanSchema = new mongoose.Schema({
+  day: {
+    type: Number,
+    required: [true, 'Day is required']
   },
-  focus : {
-     type : String,
-    required : [true, "focus is required"]
+  focus: {
+    type: String,
+    required: [true, 'Focus is required']
   },
-  tasks : {
-    type : String,
-    required : [true, "tasks is required"]
+  tasks: {
+    type: [String],
+    required: [true, 'Tasks are required']
   }
+}, {
+  _id: false
 });
-
 
 const interviewReportSchema = new mongoose.Schema({
-  jobDescripition : {
-    type : String,
-    required : [true, 'job descripition required']
+  title: {
+    type: String,
+    required: [true, 'Job title is required']
   },
-  resume : {
-    type : String,
+  jobDescription: {
+    type: String,
+    required: [true, 'Job description is required']
   },
-  selfDescripiton : {
-    type : String,
+  resume: {
+    type: String,
+    required: true
   },
-  matchScore : {
-    type : Number,
-    min : 0,
-    max: 100
+  selfDescription: {
+    type: String,
+    required: true
   },
-  
-  technicalQuestion : [ techincalQuestionSchema],
-  behaviourQuestion : [behaviourQuestionSchema],
-  skillGaps : [skillGapSchema],
-  prepationPlan : [prepationPlanSchema]
-},{
-  timestamps : true
+  matchScore: {
+    type: Number,
+    min: 0,
+    max: 100,
+    required: true
+  },
+  technicalQuestions: [techincalQuestionSchema],
+  behavioralQuestions: [behavioralQuestionSchema],
+  skillGaps: [skillGapSchema],
+  preparationPlan: [preparationPlanSchema],
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'user',
+    required: true
+  }
+}, {
+  timestamps: true
 });
 
-const interviewReportModel = mongoose.model("interviewSchema", interviewReportSchema);
+const interviewReportModel = mongoose.model('InterviewReport', interviewReportSchema);
 
 module.exports = interviewReportModel;

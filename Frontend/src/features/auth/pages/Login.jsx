@@ -1,13 +1,12 @@
-import React, { useState } from "react";
-import '../pages/auth.form.scss'
-import { Link } from "react-router"
-import {useAuth} from '../hooks/useAuth.js'
-import { useNavigate } from "react-router"
+import React, { useState } from 'react';
+import '../pages/auth.form.scss';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth.js';
 
 function Login() {
- const {loading, handleLogin} = useAuth();
-  const [email, setemail] = useState("");
-  const [password , setpassword] =useState("");
+  const { loading, handleLogin } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -41,7 +40,8 @@ function Login() {
               id="email"
               name="email"
               placeholder="Enter your email"
-              onChange={(e)=>{setemail(e.target.value)}}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div className="input-group">
@@ -51,7 +51,8 @@ function Login() {
               id="password"
               name="password"
               placeholder="Enter your password"
-              onChange={(e)=>{setpassword(e.target.value)}}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </div>
           <button type="submit" className="button primary-button">Login</button>

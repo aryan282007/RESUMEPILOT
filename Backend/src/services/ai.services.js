@@ -1,11 +1,11 @@
-const { GoogleGenAI } = require("@google/genai");
+const Groq = require("groq-sdk");
 
-// Initialize the SDK
-const ai = new GoogleGenAI({
-  apiKey: process.env.GOOGLE_API_KEY,
+// Initialize the Groq SDK using the environment variable
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
 });
 
-// This is ALREADY a valid JSON Schema, not a Zod schema.
+// This is the JSON Schema to enforce structural formatting
 const interviewReportSchema = {
   "type": "object",
   "properties": {
@@ -116,28 +116,44 @@ const interviewReportSchema = {
   ]
 };
 
-
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
+  // We feed the schema string directly into the prompt so Llama knows the layout rules
   const prompt = `Generate an interview report for a candidate with the following details:
 Resume: ${resume}
 Self Description: ${selfDescription}
-Job Description: ${jobDescription}`;
+Job Description: ${jobDescription}
+
+You MUST output your response as a single valid JSON object that strictly adheres to this exact schema layout:
+${JSON.stringify(interviewReportSchema, null, 2)}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        // Pass the schema directly! No need for zodToJsonSchema
-        responseSchema: interviewReportSchema, 
-        temperature: 0.2, 
-      }
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { 
+          role: "system", 
+          content: "You are a professional hiring manager and technical recruiter. You only speak in pure, valid JSON objects matching the user's requested schema structure. Do not include markdown formatting tags like \`\`\`json." 
+        },
+        { 
+          role: "user", 
+          content: prompt 
+        }
+      ],
+      temperature: 0.2,
+      // Forces Groq to mathematically guarantee a parseable JSON structural output
+      response_format: { type: "json_object" }, 
     });
 
-    const resultJson = response.text();
+    // Extract content safely from the Groq message envelope
+    const rawContent = response?.choices?.[0]?.message?.content;
+    if (!rawContent) {
+      throw new Error("AI response contained no content");
+    }
+
+    const resultJson = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;
+
+    console.log("Successfully generated interview report JSON!");
     console.log(resultJson);
-    
     return resultJson;
 
   } catch (error) {

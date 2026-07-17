@@ -2,6 +2,8 @@
 
 ResumePilot is a full-stack resume web application with authentication and user account support.
 
+**Developer:** Aryan Yadav
+
 ## Project structure
 
 - `Backend/` — Node.js + Express server, MongoDB integration, authentication routes
