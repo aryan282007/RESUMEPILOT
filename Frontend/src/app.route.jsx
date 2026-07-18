@@ -2,6 +2,8 @@ import { createBrowserRouter } from 'react-router-dom';
 import Login from './features/auth/pages/Login.jsx';
 import Register from './features/auth/pages/register.jsx';
 import Protected from './features/auth/component/protected.jsx';
+import Home from './features/interview/pages/home.jsx';
+import Interview from './features/interview/pages/interview.jsx';
 
 export const router = createBrowserRouter([
   {
@@ -16,7 +18,15 @@ export const router = createBrowserRouter([
     path: '/',
     element: (
       <Protected>
-        <h1>HOME PAGE</h1>
+       <Home/>
+      </Protected>
+    ),
+  },
+  {
+    path: '/interview',
+    element: (
+      <Protected>
+       <Interview/>
       </Protected>
     ),
   },
