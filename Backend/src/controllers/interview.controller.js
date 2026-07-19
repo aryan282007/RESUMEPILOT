@@ -63,4 +63,31 @@ async function GenerateInterviewReport(req, res) {
   }
 }
 
-module.exports = { GenerateInterviewReport };
+async function InterviewReportbyid(req,res) {
+
+  const { interviewbyid } = req.params;
+  const interviewReport = await interviewReportModel.findOne({ _id : interviewbyid, user : req.user.id});
+  
+  if (!interviewReport) {
+    return res.status(404).json({
+      message: "Interview Report not found"
+    });
+  }
+
+  return res.status(200).json({
+    message: "Interview Report fetched successfully",
+    interviewReport
+  });
+}
+
+async function getAllTheInteviewReport(req, res) {
+
+  const interviewReports = await interviewReportModel.find({ user: req.user.id }).select("-resume -jobDescription -selfDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan");
+
+  return res.status(200).json({
+    message: "Interview Reports fetched successfully",
+    interviewReports
+  })
+}
+
+module.exports = { GenerateInterviewReport, InterviewReportbyid, getAllTheInteviewReport };
