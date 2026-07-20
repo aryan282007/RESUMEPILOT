@@ -20,14 +20,18 @@ export const useInterview = () => {
         let response = null
         try {
             response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            if (!response?.interviewReport) {
+                throw new Error(response?.message || "No report was returned by the server")
+            }
             setReport(response.interviewReport)
         } catch (error) {
-            console.log(error)
+            console.error("Interview generation failed:", error)
+            throw error
         } finally {
             setLoading(false)
         }
 
-        return response?.interviewReport ?? null
+        return response.interviewReport
     }
 
     const getReportById = async (interviewId) => {
@@ -76,6 +80,7 @@ export const useInterview = () => {
         } finally {
             setLoading(false)
         }
+        return response;
     }
 
     useEffect(() => {

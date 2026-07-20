@@ -5,29 +5,49 @@ import Protected from './features/auth/component/protected.jsx';
 import Home from './features/interview/pages/home.jsx';
 import Interview from './features/interview/pages/interview.jsx';
 
+const RouterError = () => (
+  <div style={{ padding: '2rem', textAlign: 'center' }}>
+    <h2>Something went wrong</h2>
+    <p>Please refresh the page and try again.</p>
+  </div>
+);
+
 export const router = createBrowserRouter([
   {
     path: '/login',
     element: <Login />,
+    errorElement: <RouterError />,
   },
   {
     path: '/register',
     element: <Register />,
+    errorElement: <RouterError />,
   },
   {
     path: '/',
     element: (
       <Protected>
-       <Home/>
+        <Home />
       </Protected>
     ),
+    errorElement: <RouterError />,
   },
   {
     path: '/interview',
     element: (
       <Protected>
-       <Interview/>
+        <Interview />
       </Protected>
     ),
+    errorElement: <RouterError />,
+  },
+  {
+    path: '/interview/:interviewId',
+    element: (
+      <Protected>
+        <Interview />
+      </Protected>
+    ),
+    errorElement: <RouterError />,
   },
 ]);

@@ -32,10 +32,13 @@ const Home = () => {
             const data = await generateReport({ jobDescription, selfDescription, resumeFile })
             if (data?._id) {
                 navigate(`/interview/${data._id}`)
+            } else {
+                setErrorMessage("The server did not return a valid interview report.")
             }
         } catch (error) {
             console.error(error)
-            setErrorMessage("Failed to generate your report. Please try again.")
+            const message = error?.response?.data?.message || error?.message || "Failed to generate your report. Please try again."
+            setErrorMessage(message)
         }
     }
 

@@ -9,7 +9,7 @@ const upload = require("../middleware/file.middleware");
  * @description Generate interview report for authenticated user
  * @access Private
  */
-route.post("/", authmiddleware.authUser, upload.single("resume"), interviewController.GenerateInterviewReport);
+route.post("/", authmiddleware.authUser, upload, interviewController.GenerateInterviewReport);
 
 /**
  * @route get /api/report/:interviewbyid
@@ -17,6 +17,13 @@ route.post("/", authmiddleware.authUser, upload.single("resume"), interviewContr
  * @access Private
  */
 route.get("/report/:interviewbyid", authmiddleware.authUser,  interviewController.InterviewReportbyid);
+
+/**
+ * @route GET /api/interview/resume/:interviewReportId
+ * @description Generate a tailored resume PDF for an interview report
+ * @access Private
+ */
+route.get("/resume/:interviewReportId", authmiddleware.authUser, interviewController.GenerateResumePdf);
 
 /**
  * @route Post /api/interview
