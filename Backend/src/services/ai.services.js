@@ -1,5 +1,6 @@
 const Groq = require("groq-sdk");
-const puppeteer = require("puppeteer");
+const puppeteer = require("puppeteer-core");
+const chromium = require("@sparticuz/chromium");
 
 // Initialize the Groq SDK using the environment variable
 const groq = new Groq({
@@ -7,18 +8,15 @@ const groq = new Groq({
 });
 
 async function generatePdfFromHtml(html) {
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+  // Use locally installed Chrome on Windows/Mac if available, otherwise use sparticuz chromium
+  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || await chromium.executablePath();
   
-  const launchOptions = {
-    headless: true,
-    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-  };
-
-  if (executablePath) {
-    launchOptions.executablePath = executablePath;
-  }
-
-  const browser = await puppeteer.launch(launchOptions);
+  const browser = await puppeteer.launch({
+    args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+    defaultViewport: chromium.defaultViewport,
+    executablePath: executablePath,
+    headless: chromium.headless,
+  });
 
   try {
     const page = await browser.newPage();
