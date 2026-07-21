@@ -69,12 +69,21 @@ export const useInterview = () => {
                 throw new Error("No HTML returned for PDF generation")
             }
 
-            // Create a temporary hidden container to hold the HTML
-            const tempContainer = document.createElement("div")
-            tempContainer.innerHTML = data.html
-            tempContainer.style.position = "absolute"
-            tempContainer.style.left = "-9999px"
-            document.body.appendChild(tempContainer)
+            // Create a hidden iframe to properly parse the full HTML document (including head/styles)
+            const iframe = document.createElement("iframe")
+            iframe.style.position = "absolute"
+            iframe.style.width = "210mm" // Standard A4 width
+            iframe.style.height = "297mm" 
+            iframe.style.left = "-9999px"
+            document.body.appendChild(iframe)
+
+            const doc = iframe.contentWindow.document
+            doc.open()
+            doc.write(data.html)
+            doc.close()
+
+            // Wait a moment for any CSS/fonts inside the iframe to render
+            await new Promise(resolve => setTimeout(resolve, 500))
 
             // Dynamically import html2pdf to avoid bundle bloat
             const html2pdf = (await import('html2pdf.js')).default
@@ -88,10 +97,10 @@ export const useInterview = () => {
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            await html2pdf().from(tempContainer).set(opt).save()
+            await html2pdf().from(doc.documentElement).set(opt).save()
 
             // Clean up
-            document.body.removeChild(tempContainer)
+            document.body.removeChild(iframe)
         } catch (error) {
             console.error("Failed to download PDF:", error)
         } finally {
