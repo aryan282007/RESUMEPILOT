@@ -64,16 +64,34 @@ export const useInterview = () => {
     const getResumePdf = async (interviewReportId) => {
         setPdfLoading(true)
         try {
-            const blob = await generateResumePdf({ interviewReportId })
-            const url = window.URL.createObjectURL(new Blob([blob], { type: "application/pdf" }))
-            const link = document.createElement("a")
-            link.href = url
-            link.setAttribute("download", `resume_${interviewReportId}.pdf`)
-            document.body.appendChild(link)
-            link.click()
-            // Clean up DOM node and revoke the object URL to free memory
-            link.parentNode.removeChild(link)
-            window.URL.revokeObjectURL(url)
+            const data = await generateResumePdf({ interviewReportId })
+            if (!data || !data.html) {
+                throw new Error("No HTML returned for PDF generation")
+            }
+
+            // Create a temporary hidden container to hold the HTML
+            const tempContainer = document.createElement("div")
+            tempContainer.innerHTML = data.html
+            tempContainer.style.position = "absolute"
+            tempContainer.style.left = "-9999px"
+            document.body.appendChild(tempContainer)
+
+            // Dynamically import html2pdf to avoid bundle bloat
+            const html2pdf = (await import('html2pdf.js')).default
+
+            // Configure and generate the PDF
+            const opt = {
+                margin:       12, // 12mm as requested by original AI prompt
+                filename:     `resume_${interviewReportId}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            await html2pdf().from(tempContainer).set(opt).save()
+
+            // Clean up
+            document.body.removeChild(tempContainer)
         } catch (error) {
             console.error("Failed to download PDF:", error)
         } finally {

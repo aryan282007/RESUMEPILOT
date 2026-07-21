@@ -119,18 +119,13 @@ async function GenerateResumePdf(req, res) {
       return res.status(404).json({ message: "Interview report not found" });
     }
 
-    const pdfBuffer = await generateResumePdf({
+    const htmlString = await generateResumePdf({
       resume: interviewReport.resume,
       selfDescription: interviewReport.selfDescription,
       jobDescription: interviewReport.jobDescription,
     });
 
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="resume_${interviewReportId}.pdf"`
-    );
-    return res.status(200).send(pdfBuffer);
+    return res.status(200).json({ html: htmlString });
   } catch (error) {
     console.error("[Interview] GenerateResumePdf error:", error.message);
     return res.status(500).json({

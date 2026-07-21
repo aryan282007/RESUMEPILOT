@@ -1,35 +1,10 @@
 const Groq = require("groq-sdk");
-const puppeteer = require("puppeteer-core");
-const chromium = require("@sparticuz/chromium");
 
 // Initialize the Groq SDK using the environment variable
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-async function generatePdfFromHtml(html) {
-  // Use locally installed Chrome on Windows/Mac if available, otherwise use sparticuz chromium
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || await chromium.executablePath();
-  
-  const browser = await puppeteer.launch({
-    args: [...chromium.args, "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
-    defaultViewport: chromium.defaultViewport,
-    executablePath: executablePath,
-    headless: chromium.headless,
-  });
-
-  try {
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle0" });
-    return await page.pdf({
-      format: "A4",
-      printBackground: true,
-      margin: { top: "12mm", right: "12mm", bottom: "12mm", left: "12mm" },
-    });
-  } finally {
-    await browser.close();
-  }
-}
 
 function escapeHtml(value) {
   return String(value)
@@ -373,9 +348,9 @@ The value of "html" must be a complete, self-contained HTML document starting wi
       throw new Error("AI response did not include resume HTML");
     }
 
-    return await generatePdfFromHtml(html);
+    return html;
   } catch (error) {
-    console.error("Failed to generate resume PDF:", error);
+    console.error("Failed to generate resume HTML:", error);
     throw error;
   }
 }
