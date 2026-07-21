@@ -16,8 +16,8 @@ function issueToken(res, user) {
 
   res.cookie("token", token, {
     httpOnly: true,
-    sameSite: "none",
-    secure: true,   // MUST be true for sameSite: "none"
+    sameSite: IS_PROD ? "none" : "lax",
+    secure: IS_PROD,
     maxAge: 24 * 60 * 60 * 1000, // 1 day in ms
   });
 
@@ -52,6 +52,10 @@ async function register(req, res) {
     });
   } catch (error) {
     console.error("[Auth] register error:", error.message);
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({ message: messages.join(", ") });
+    }
     return res.status(500).json({ message: "Registration failed. Please try again." });
   }
 }
