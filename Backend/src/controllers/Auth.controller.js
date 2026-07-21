@@ -16,8 +16,8 @@ function issueToken(res, user) {
 
   res.cookie("token", token, {
     httpOnly: true,
-    sameSite: "strict",
-    secure: IS_PROD,   // https-only in production
+    sameSite: "none",
+    secure: true,   // MUST be true for sameSite: "none"
     maxAge: 24 * 60 * 60 * 1000, // 1 day in ms
   });
 
