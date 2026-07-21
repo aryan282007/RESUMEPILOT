@@ -8,17 +8,17 @@ const groq = new Groq({
 
 async function generatePdfFromHtml(html) {
   const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
-  if (!executablePath) {
-    throw new Error(
-      "PUPPETEER_EXECUTABLE_PATH is not set. Please add it to your .env file."
-    );
+  
+  const launchOptions = {
+    headless: true,
+    args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+  };
+
+  if (executablePath) {
+    launchOptions.executablePath = executablePath;
   }
 
-  const browser = await puppeteer.launch({
-    headless: true,
-    executablePath,
-    args: ["--no-sandbox", "--disable-setuid-sandbox"],
-  });
+  const browser = await puppeteer.launch(launchOptions);
 
   try {
     const page = await browser.newPage();
