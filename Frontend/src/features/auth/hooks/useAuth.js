@@ -48,12 +48,13 @@ export const useAuth = () => {
     }
   };
 
+  // Restore session on mount — empty deps array: runs only once
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const data = await authAPI.getme();
         setUser(data.user);
-      } catch (error) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -61,7 +62,8 @@ export const useAuth = () => {
     };
 
     fetchUser();
-  }, [setLoading, setUser]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return { user, loading, handleLogin, handleRegister, handleLogout };
-};
+};

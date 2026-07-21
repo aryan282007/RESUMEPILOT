@@ -3,123 +3,120 @@ const tokenBlackListModel = require("../models/TokenBlackList");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "dev_secret";
+const JWT_SECRET = process.env.JWT_SECRET;
+const IS_PROD = process.env.NODE_ENV === "production";
 
-async function register(req, res) {
-  const { username, email, password } = req.body;
-
-  if (!username || !email || !password) {
-    return res.status(400).json({
-      message: "username, email and password are required"
-    });
-  }
-
-  const isUserAlreadyExist = await userModel.findOne({
-    $or: [{ username }, { email }]
-  });
-
-  if (isUserAlreadyExist) {
-    return res.status(400).json({
-      message: "user already exists with this username or email"
-    });
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  const user = await userModel.create({
-    username,
-    email,
-    password: hashedPassword
-  });
-
+/** Builds a signed JWT and writes it as an httpOnly cookie */
+function issueToken(res, user) {
   const token = jwt.sign(
     { id: user._id, username: user.username },
     JWT_SECRET,
     { expiresIn: "1d" }
   );
 
-  res.cookie("token", token, { httpOnly: true });
-
-  return res.status(201).json({
-    message: "User Register Successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
+  res.cookie("token", token, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: IS_PROD,   // https-only in production
+    maxAge: 24 * 60 * 60 * 1000, // 1 day in ms
   });
+
+  return token;
+}
+
+async function register(req, res) {
+  try {
+    const { username, email, password } = req.body;
+
+    if (!username || !email || !password) {
+      return res.status(400).json({ message: "username, email and password are required" });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters" });
+    }
+
+    const isUserAlreadyExist = await userModel.findOne({ $or: [{ username }, { email }] });
+    if (isUserAlreadyExist) {
+      return res.status(400).json({ message: "User already exists with this username or email" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await userModel.create({ username, email, password: hashedPassword });
+
+    issueToken(res, user);
+
+    return res.status(201).json({
+      message: "User registered successfully",
+      user: { id: user._id, username: user.username, email: user.email },
+    });
+  } catch (error) {
+    console.error("[Auth] register error:", error.message);
+    return res.status(500).json({ message: "Registration failed. Please try again." });
+  }
 }
 
 async function login(req, res) {
-  const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-  if (!email || !password) {
-    return res.status(400).json({
-      message: "email and password are required"
-    });
-  }
-
-  const user = await userModel.findOne({ email });
-
-  if (!user) {
-    return res.status(400).json({
-      message: "Invalid username and password"
-    });
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-
-  if (!isPasswordValid) {
-    return res.status(400).json({
-      message: "Invalid password and email"
-    });
-  }
-
-  const token = jwt.sign(
-    { id: user._id, username: user.username },
-    JWT_SECRET,
-    { expiresIn: "1d" }
-  );
-
-  res.cookie("token", token, { httpOnly: true });
-
-  return res.status(201).json({
-    message: "User Logged In Successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
     }
-  });
+
+    const user = await userModel.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    issueToken(res, user);
+
+    return res.status(200).json({
+      message: "User logged in successfully",
+      user: { id: user._id, username: user.username, email: user.email },
+    });
+  } catch (error) {
+    console.error("[Auth] login error:", error.message);
+    return res.status(500).json({ message: "Login failed. Please try again." });
+  }
 }
 
 async function logout(req, res) {
-  const token = req.cookies.token;
-  if (!token) {
-    return res.status(400).json({
-      message: "User is Not Login"
-    });
+  try {
+    const token = req.cookies.token;
+    if (!token) {
+      return res.status(400).json({ message: "No active session found" });
+    }
+
+    await tokenBlackListModel.create({ token });
+    res.clearCookie("token");
+
+    return res.status(200).json({ message: "User logged out successfully" });
+  } catch (error) {
+    console.error("[Auth] logout error:", error.message);
+    return res.status(500).json({ message: "Logout failed. Please try again." });
   }
-
-  await tokenBlackListModel.create({ token });
-
-  res.clearCookie("token");
-
-  return res.status(200).json({
-    message: "User Logged Out Successfully"
-  });
 }
 
 async function getMe(req, res) {
-  const user = await userModel.findById(req.user.id);
-  return res.status(200).json({
-    message: "Current User",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
+  try {
+    const user = await userModel.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
     }
-  });
+    return res.status(200).json({
+      message: "Current user",
+      user: { id: user._id, username: user.username, email: user.email },
+    });
+  } catch (error) {
+    console.error("[Auth] getMe error:", error.message);
+    return res.status(500).json({ message: "Failed to fetch user" });
+  }
 }
 
-module.exports = { register, login, logout, getMe };
+module.exports = { register, login, logout, getMe };

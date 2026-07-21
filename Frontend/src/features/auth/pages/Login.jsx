@@ -7,32 +7,30 @@ function Login() {
   const { loading, handleLogin } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     try {
       await handleLogin({ email, password });
-      navigate('/'); // Redirect to home page after successful login
+      navigate('/');
     } catch (err) {
-      console.error('Login failed', err);
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Login failed. Please check your credentials and try again.';
+      setError(message);
     }
-  }
-
-  if (loading) {
-    return (
-      <main>
-        <h1>Loading...........</h1>
-      </main>
-    );
-
-  }
+  };
 
   return (
     <main>
       <div className="form-container">
         <h1>Login</h1>
         <form onSubmit={handleSubmit}>
+          {error && <p className="form-error">{error}</p>}
           <div className="input-group">
             <label htmlFor="email">Email :</label>
             <input
@@ -42,6 +40,7 @@ function Login() {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
             />
           </div>
           <div className="input-group">
@@ -53,11 +52,14 @@ function Login() {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
             />
           </div>
-          <button type="submit" className="button primary-button">Login</button>
+          <button type="submit" className="button primary-button" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
         </form>
-        <p>Don't have an account? <Link to="/register">Register</Link></p>
+        <p>Don&apos;t have an account? <Link to="/register">Register</Link></p>
       </div>
     </main>
   );

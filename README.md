@@ -1,66 +1,114 @@
-# ResumePilot
+# 🚀 ResumePilot
 
-ResumePilot is a full-stack resume web application with authentication and user account support.
+ResumePilot is a full-stack, AI-powered web application that analyzes resumes and automatically generates personalized technical interview questions, roadmaps, and skill-gap analyses. It features a complete authentication system and allows users to export their customized interview roadmaps as polished PDF documents.
 
 **Developer:** Aryan Yadav
 
-## Project structure
+---
 
-- `Backend/` — Node.js + Express server, MongoDB integration, authentication routes
-- `Frontend/` — React + Vite client, login/register pages, routing, SCSS styling
+## ✨ Features
 
-## Features
+- **🤖 AI Interview Generation:** Upload a PDF resume and let our Groq AI integration instantly generate a personalized interview roadmap.
+- **📊 Match Scores & Skill Gaps:** Get an instant analysis of your strengths, weaknesses, and a percentage match score based on your resume.
+- **🗓️ Day-by-Day Roadmap:** Receive a custom, actionable day-by-day plan to prepare for your next technical interview.
+- **📄 PDF Export:** Download your generated interview report as a clean, professionally formatted PDF (powered by Puppeteer).
+- **🔒 Secure Authentication:** Full JWT-based user authentication (Login/Register) with HTTP-only cookies and bcrypt password hashing.
+- **📱 Fully Responsive:** A beautiful, dark-themed UI that works seamlessly across desktops, tablets, and mobile devices.
 
-- User registration and login
-- JWT-based authentication
-- MongoDB user storage
-- React client with routing and form handling
-- API integration between frontend and backend
+---
 
-## Setup
+## 🛠️ Tech Stack
 
-### Backend
+**Frontend**
+- React 18
+- Vite
+- SCSS (BEM methodology, Mobile-First Responsive Design)
+- React Router DOM
+- Axios (for API requests)
 
-1. Open a terminal in `Backend`
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Create a `.env` file in the `Backend` folder with:
-   ```env
-   MONGODB_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret
-   ```
-4. Start the backend server:
-   ```bash
-   npm run dev
-   ```
+**Backend**
+- Node.js & Express.js
+- MongoDB & Mongoose (with TTL indexes for Token Blacklisting)
+- Groq SDK (LLM Integration)
+- Puppeteer (PDF Generation)
+- JSON Web Tokens (JWT) & Cookie Parser
+- PDF-Parse
 
-### Frontend
+---
 
-1. Open a terminal in `Frontend`
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the frontend server:
-   ```bash
-   npm run dev
-   ```
-4. Open the Vite URL shown in the terminal, typically `http://localhost:5173`
+## 🚀 Getting Started
 
-## Running the app
+### 1. Clone the repository
+```bash
+git clone https://github.com/aryan282007/RESUMEPILOT.git
+cd RESUMEPILOT
+```
 
-1. Start the backend server first.
-2. Start the frontend server.
-3. Use the login/register UI to interact with the application.
+### 2. Backend Setup
 
-## Notes
+Open a terminal in the `Backend` directory:
+```bash
+cd Backend
+npm install
+```
 
-- Ensure the backend API URL used by the frontend matches your actual backend host.
-- If you rename backend routes or update environment settings, keep both sides aligned.
-- The frontend uses React Router for routing and the backend uses Express routes under `/api/auth`.
+Create a `.env` file in the `Backend` folder and configure the following variables:
+```env
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_super_secret_jwt_key
+GROQ_API_KEY=your_groq_api_key
+PUPPETEER_EXECUTABLE_PATH=C:/Path/To/Your/chrome.exe # Path to local Chrome/Chromium executable
+FRONTEND_URL=http://localhost:5173
+NODE_ENV=development
+```
 
-## License
+Start the backend server:
+```bash
+npm run dev
+```
 
+### 3. Frontend Setup
+
+Open a new terminal in the `Frontend` directory:
+```bash
+cd Frontend
+npm install
+```
+
+Create a `.env` file in the `Frontend` folder (optional, defaults to localhost:3000):
+```env
+VITE_API_URL=http://localhost:3000/api
+```
+
+Start the frontend development server:
+```bash
+npm run dev
+```
+
+### 4. Open the App
+Visit `http://localhost:5173` in your browser!
+
+---
+
+## 🏗️ Project Structure
+
+- `Backend/src/controllers`: Logic for authentication and AI interview generation.
+- `Backend/src/models`: Mongoose schemas (User, InterviewReport, TokenBlacklist).
+- `Backend/src/services`: Groq AI prompts and logic, plus Puppeteer PDF rendering.
+- `Frontend/src/features`: Feature-based React architecture (Auth, Interview).
+- `Frontend/src/style`: Global SCSS styling tokens and button components.
+
+---
+
+## 🛡️ Production & Security Considerations
+- The backend is hardened with global `uncaughtException` and `unhandledRejection` handlers.
+- All API endpoints are wrapped in robust `try/catch` blocks.
+- Authentication tokens are stored securely in `HTTP-only` cookies with `SameSite=strict`.
+- Logouts utilize a MongoDB TTL Token Blacklist to instantly invalidate active sessions.
+
+## 📄 License
 ISC
+
+---
+
+**Author:** Aryan Yadav

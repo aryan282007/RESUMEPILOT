@@ -7,8 +7,16 @@ const groq = new Groq({
 });
 
 async function generatePdfFromHtml(html) {
+  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH;
+  if (!executablePath) {
+    throw new Error(
+      "PUPPETEER_EXECUTABLE_PATH is not set. Please add it to your .env file."
+    );
+  }
+
   const browser = await puppeteer.launch({
     headless: true,
+    executablePath,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
 
@@ -23,6 +31,143 @@ async function generatePdfFromHtml(html) {
   } finally {
     await browser.close();
   }
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Reverse HTML entity encoding that the AI may apply when embedding HTML in JSON
+function unescapeHtml(html) {
+  return String(html)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function buildFallbackResumeHtml(value) {
+  const safeValue = escapeHtml(value ?? "");
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font-family: Arial, sans-serif; padding: 24px; color: #111827; line-height: 1.5; }
+      h1 { margin-bottom: 8px; }
+      pre { white-space: pre-wrap; background: #f3f4f6; padding: 16px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Resume Preview</h1>
+    <p>The AI response did not contain structured HTML, so a fallback version was generated.</p>
+    <pre>${safeValue}</pre>
+  </body>
+</html>`;
+}
+
+function extractResumeHtml(payload) {
+  if (typeof payload === "string") {
+    const trimmed = payload.trim();
+    if (!trimmed) {
+      return "";
+    }
+
+    const fencedMatch = trimmed.match(/```(?:html)?\s*([\s\S]*?)```/i);
+    if (fencedMatch?.[1]) {
+      return unescapeHtml(fencedMatch[1].trim());
+    }
+
+    if (/<html[\s\S]*<\/html>/i.test(trimmed)) {
+      return unescapeHtml(trimmed);
+    }
+
+    // Check if the string looks like entity-escaped HTML (e.g. &lt;html&gt;)
+    const unescaped = unescapeHtml(trimmed);
+    if (/<html[\s\S]*<\/html>/i.test(unescaped)) {
+      return unescaped;
+    }
+
+    try {
+      return extractResumeHtml(JSON.parse(trimmed));
+    } catch {
+      return buildFallbackResumeHtml(trimmed);
+    }
+  }
+
+  if (Array.isArray(payload)) {
+    for (const item of payload) {
+      const html = extractResumeHtml(item);
+      if (html) {
+        return html;
+      }
+    }
+    return "";
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return "";
+  }
+
+  if (typeof payload.html === "string" && payload.html.trim()) {
+    return unescapeHtml(payload.html.trim());
+  }
+
+  if (typeof payload.resumeHtml === "string" && payload.resumeHtml.trim()) {
+    return unescapeHtml(payload.resumeHtml.trim());
+  }
+
+  if (typeof payload.resume === "string" && payload.resume.trim()) {
+    return unescapeHtml(payload.resume.trim());
+  }
+
+  if (payload.resume && typeof payload.resume === "object") {
+    const nestedHtml = extractResumeHtml(payload.resume);
+    if (nestedHtml) {
+      return nestedHtml;
+    }
+  }
+
+  // Handle the case where the AI echoes the JSON Schema and buries the HTML under properties.html.value
+  if (typeof payload.properties?.html?.value === "string" && payload.properties.html.value.trim()) {
+    return unescapeHtml(payload.properties.html.value.trim());
+  }
+
+  if (payload.response && typeof payload.response === "object") {
+    const nestedHtml = extractResumeHtml(payload.response);
+    if (nestedHtml) {
+      return nestedHtml;
+    }
+  }
+
+  if (payload.content) {
+    const nestedHtml = extractResumeHtml(payload.content);
+    if (nestedHtml) {
+      return nestedHtml;
+    }
+  }
+
+  if (payload.choices?.[0]?.message?.content) {
+    const nestedHtml = extractResumeHtml(payload.choices[0].message.content);
+    if (nestedHtml) {
+      return nestedHtml;
+    }
+  }
+
+  if (payload.message?.content) {
+    const nestedHtml = extractResumeHtml(payload.message.content);
+    if (nestedHtml) {
+      return nestedHtml;
+    }
+  }
+
+  return buildFallbackResumeHtml(JSON.stringify(payload, null, 2));
 }
 
 // This is the JSON Schema to enforce structural formatting
@@ -171,9 +316,6 @@ ${JSON.stringify(interviewReportSchema, null, 2)}`;
     }
 
     const resultJson = typeof rawContent === 'string' ? JSON.parse(rawContent) : rawContent;
-
-    console.log("Successfully generated interview report JSON!");
-    console.log(resultJson);
     return resultJson;
 
   } catch (error) {
@@ -183,17 +325,6 @@ ${JSON.stringify(interviewReportSchema, null, 2)}`;
 }
 
 async function generateResumePdf({ resume, selfDescription, jobDescription }) {
-  const resumePdfSchema = {
-    type: "object",
-    properties: {
-      html: {
-        type: "string",
-        description: "The HTML content of the resume which can be converted to PDF using puppeteer",
-      },
-    },
-    required: ["html"],
-  };
-
   const prompt = `Generate a tailored resume for a candidate with the following details:
 Resume: ${resume}
 Self Description: ${selfDescription}
@@ -205,8 +336,10 @@ You can use simple colors or different font styles, but the design should remain
 The content should be ATS friendly and easy for ATS systems to parse without losing important information.
 The resume should ideally be 1-2 pages long when converted to PDF. Focus on quality rather than quantity and include the most relevant information for the job.
 
-You MUST output your response as a single valid JSON object that strictly adheres to this exact schema layout:
-${JSON.stringify(resumePdfSchema, null, 2)}`;
+You MUST respond with ONLY a JSON object in this exact format (no other keys, no schema, no explanation):
+{"html": "<the complete HTML document string goes here>"}
+
+The value of "html" must be a complete, self-contained HTML document starting with <!DOCTYPE html>. Do not nest it inside any other structure.`;
 
   try {
     const response = await groq.chat.completions.create({
@@ -230,12 +363,19 @@ ${JSON.stringify(resumePdfSchema, null, 2)}`;
       throw new Error("AI response contained no content");
     }
 
-    const jsonContent = typeof rawContent === "string" ? JSON.parse(rawContent) : rawContent;
-    if (!jsonContent?.html) {
+    let parsedContent;
+    try {
+      parsedContent = typeof rawContent === "string" ? JSON.parse(rawContent) : rawContent;
+    } catch {
+      parsedContent = rawContent;
+    }
+
+    const html = extractResumeHtml(parsedContent);
+    if (!html) {
       throw new Error("AI response did not include resume HTML");
     }
 
-    return await generatePdfFromHtml(jsonContent.html);
+    return await generatePdfFromHtml(html);
   } catch (error) {
     console.error("Failed to generate resume PDF:", error);
     throw error;
@@ -245,4 +385,5 @@ ${JSON.stringify(resumePdfSchema, null, 2)}`;
 module.exports = {
   generateInterviewReport,
   generateResumePdf,
+  extractResumeHtml,
 };
